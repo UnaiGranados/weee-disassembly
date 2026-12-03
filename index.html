@@ -1,0 +1,952 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Robotic WEEE Disassembly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@500;700;800&family=Roboto+Mono:wght@400;500&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+/* Layout: an engineering datasheet. Wide condensed headlines, a periodic-table motif for the magnet chemistry,
+   and measurement-style charts (dot + 95% CI whisker) for the robot's task results. */
+:root{
+  --bg:#F4F4F4; --surface:#FFFFFF; --sunk:#EAEAEA; --ink:#141414; --muted:#666666; --line:#DBDBDB;
+  --accent:#5B9457; --accent2:#7CB927; --accent-ink:#FFFFFF; --signal:#FACF3F; --signal-soft:#FFF5D1; --ok:#5B9457; --warn:#EB5564;
+  --grad:linear-gradient(90deg,#7CB927 0%,#5B9457 100%);
+  --display:"Roboto Condensed","Arial Narrow",Roboto,Arial,sans-serif;
+  --body:"Roboto",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:"Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --maxw:1160px; --r:6px;
+}
+/* Always light, matching reeproduce.eu */
+:root,:root[data-theme="dark"]{color-scheme:light}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05}
+h2{font-size:clamp(2rem,4.2vw,3.1rem);font-weight:700;letter-spacing:-.01em}
+h3{font-size:1.2rem;font-weight:700;}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.12rem;color:var(--muted);max-width:62ch}
+.num{font-variant-numeric:tabular-nums}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:68px}
+.brand{font-family:var(--body);font-weight:700;font-size:1.5rem;letter-spacing:-.005em;text-decoration:none;color:var(--accent);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{display:inline-grid;place-items:center;width:26px;height:26px;border:1.5px solid var(--ink);font-style:normal;font-size:.72rem;font-family:var(--mono);font-weight:500;border-radius:3px}
+.nav ul{min-width:0;display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none}
+.nav ul::-webkit-scrollbar{display:none}
+.nav a.l{display:block;padding:6px 10px;border-radius:4px;color:var(--muted);text-decoration:none;font-size:.88rem;white-space:nowrap}
+.nav a.l:hover{color:var(--ink);background:var(--sunk)}
+@media (max-width:1060px){.nav ul li.opt{display:none}}
+@media (max-width:760px){.brand{font-size:1.25rem}}
+@media (max-width:420px){.brand{font-size:1.1rem}}
+
+/* hero */
+.hero{padding-block:56px 40px;border-bottom:4px solid var(--accent2);background:linear-gradient(180deg,var(--surface),var(--bg))}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:start}
+.venue{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:22px}
+.chip{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);background:var(--surface)}
+.chip.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero h1{font-size:clamp(2.3rem,5.6vw,4.4rem);font-weight:800;letter-spacing:-.015em;line-height:.98}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.sub{font-family:var(--display);font-weight:500;font-size:clamp(1.05rem,2vw,1.35rem);color:var(--muted);margin-top:14px}
+.authors{margin-top:26px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:1.02rem;font-weight:500}
+.authors sup{font-family:var(--mono);font-size:.68em;color:var(--accent);margin-left:1px}
+.au-link{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.au-link:hover{text-decoration-thickness:2px}
+.affil{margin-top:10px;font-size:.84rem;color:var(--muted);display:grid;gap:2px}
+.affil sup{font-family:var(--mono);color:var(--accent);margin-right:4px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:var(--r);font-weight:600;font-size:.92rem;text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;font-family:var(--body);transition:background .15s,color .15s}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.primary{background:var(--grad);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn svg{width:16px;height:16px;flex:none}
+.hero-fig{margin:0;position:relative}
+.hero-fig img{display:block;width:100%;border-radius:var(--r);border:1px solid var(--line);aspect-ratio:1100/1125;object-fit:cover;background:var(--sunk)}
+.hero-fig figcaption{font-size:.8rem;color:var(--muted);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:44px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.stat{padding:18px 20px;border-left:1px solid var(--line);min-width:0}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(1.7rem,3.2vw,2.4rem);line-height:1}
+.stat b small{font-size:.5em;font-weight:600;margin-left:3px;color:var(--muted)}
+.stat span{display:block;font-size:.84rem;color:var(--muted);margin-top:8px;line-height:1.4}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--line)}}
+
+.logos{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-around;gap:24px 56px;margin-top:28px;padding:24px 28px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+.logos .eyebrow{flex-basis:100%;margin:0}
+.logos img{display:block;width:auto;max-width:100%;border:0;border-radius:0;background:none}
+.logos .tecnun{height:90px}.logos .ceit{height:62px}.logos .datai{height:58px}
+@media (max-width:560px){.logos{gap:20px 28px}.logos .tecnun{height:64px}.logos .ceit{height:44px}.logos .datai{height:42px}}
+/* sections */
+section.s{padding-block:76px;border-bottom:1px solid var(--line)}
+.s-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:40px;align-items:end;margin-bottom:40px}
+.s-head .eyebrow{margin-bottom:12px;color:var(--accent);display:flex;align-items:center;gap:10px}
+.s-head .eyebrow::before{content:"";width:28px;height:3px;background:var(--grad);border-radius:2px}
+@media (max-width:860px){.s-head{grid-template-columns:1fr;gap:16px}}
+.prose{max-width:66ch;display:grid;gap:1em}
+figure{margin:0}
+figure img{display:block;width:100%;height:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--sunk)}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--ink);font-weight:600}
+
+/* abstract */
+.abs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px}
+.abs p+p{margin-top:1em}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.tldr{border-left:3px solid var(--accent);padding:4px 0 4px 18px;font-family:var(--display);font-size:1.35rem;font-weight:600;line-height:1.3}
+@media (max-width:860px){.abs{grid-template-columns:1fr;gap:24px}}
+
+/* periodic tiles */
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:1/1.12;border:1.5px solid var(--ink);border-radius:4px;background:var(--surface);padding:8px 9px;display:flex;flex-direction:column;min-width:0}
+.tile .z{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.tile .sym{font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,2.6vw,2rem);line-height:1;margin-top:auto}
+.tile .sym.long{font-size:clamp(1rem,1.9vw,1.5rem);overflow-wrap:anywhere}
+.tile .wt{font-family:var(--mono);font-size:.78rem;margin-top:6px;font-variant-numeric:tabular-nums}
+.tile .bar{height:4px;background:var(--sunk);border-radius:2px;margin-top:6px;overflow:hidden}
+.tile .bar i{display:block;height:100%;background:var(--grad)}
+.tile.tre{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile.tre .z{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.tile.tre .bar{background:color-mix(in srgb,var(--bg) 25%,transparent)}
+.tile.tre .bar i{background:var(--accent2)}
+.tiles-note{font-size:.8rem;color:var(--muted);margin-top:10px}
+.facts{display:grid;gap:0;margin-top:28px;border-top:1px solid var(--line)}
+.fact{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.fact b{font-family:var(--display);font-size:1.7rem;font-weight:700;line-height:1}
+.fact span{color:var(--muted);font-size:.94rem}
+@media (max-width:860px){.why{grid-template-columns:1fr}}
+
+/* cell */
+.cell{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.spec{width:100%;border-collapse:collapse;font-size:.9rem}
+.spec th,.spec td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.spec th{font-family:var(--mono);font-weight:500;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);width:32%}
+.spec td small{display:block;color:var(--muted);font-size:.82rem}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:28px}
+.tool{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:12px;min-width:0}
+.tool b{display:block;font-size:.92rem}
+.tool span{font-size:.8rem;color:var(--muted);line-height:1.35;display:block;margin-top:2px}
+.tool .k{font-family:var(--mono);font-size:.68rem;color:var(--accent)}
+.zones{margin-top:28px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.zones svg{width:150px;height:150px;flex:none}
+.zones ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;font-size:.9rem;flex:1;min-width:200px}
+.zones li{display:flex;gap:10px;align-items:baseline}
+.zones li i{width:10px;height:10px;border-radius:50%;flex:none;transform:translateY(1px)}
+@media (max-width:900px){.cell{grid-template-columns:1fr}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* pipeline */
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.stage-btn{all:unset;box-sizing:border-box;cursor:pointer;padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px;position:relative;min-width:0}
+.stage-btn:first-child{border-left:0}
+.stage-btn .n{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:.08em}
+.stage-btn .t{font-family:var(--display);font-weight:700;font-size:1.02rem;line-height:1.15}
+.stage-btn::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
+.stage-btn[aria-selected="true"]{background:var(--sunk)}
+.stage-btn[aria-selected="true"]::after{background:var(--accent)}
+.stage-btn:hover{background:var(--sunk)}
+.stage-btn:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;margin-top:28px;align-items:start}
+.panel .desc{display:grid;gap:14px;align-content:start}
+.panel .stage-fig{grid-column:1/-1}
+.panel .desc p{font-size:1.05rem}
+.panel .meta{display:flex;flex-wrap:wrap;gap:6px}
+.chart{width:100%;border-collapse:collapse;font-size:.88rem}
+.chart th{font-family:var(--mono);font-weight:500;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 8px 8px 0;border-bottom:1px solid var(--line)}
+.chart td{padding:9px 8px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.chart td.r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chart td.task{min-width:0}
+.chart td.task small{display:block;color:var(--muted);font-size:.76rem;font-family:var(--mono)}
+.chart td.viz{width:42%}
+.ci{position:relative;height:18px}
+.ci .grid{position:absolute;inset:0}
+.ci .grid i{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.ci .w{position:absolute;top:8px;height:2px;background:var(--muted)}
+.ci .w::before,.ci .w::after{content:"";position:absolute;top:-4px;width:1.5px;height:10px;background:var(--muted)}
+.ci .w::before{left:0}.ci .w::after{right:0}
+.ci .d{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;background:var(--accent);transform:translateX(-50%);border:2px solid var(--surface)}
+.axis{position:relative;height:16px;font-family:var(--mono);font-size:.68rem;color:var(--muted)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.toolrow td{color:var(--muted)}
+.sumline{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-family:var(--mono);font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.sumline b{color:var(--ink);font-weight:500}
+@media (max-width:900px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-btn{border-left:0;border-top:1px solid var(--line)}.stage-btn:nth-child(2n){border-left:1px solid var(--line)}.stage-btn:nth-child(-n+2){border-top:0}.stage-btn:last-child{grid-column:1/-1}.panel{grid-template-columns:1fr}}
+@media (max-width:520px){.chart td.viz{display:none}.chart th.viz{display:none}}
+
+/* methods */
+.methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.m{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.m img{display:block;width:100%;height:auto;border:0;border-radius:0;border-bottom:1px solid var(--line);aspect-ratio:2/1;object-fit:cover}
+.m .body{padding:20px;display:grid;gap:10px;align-content:start}
+.m .tag{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.m p{font-size:.93rem;color:var(--muted)}
+.m ul{margin:0;padding-left:18px;font-size:.9rem;display:grid;gap:4px}
+@media (max-width:960px){.methods{grid-template-columns:1fr}}
+
+.hbars{display:grid;gap:10px;margin-top:6px}
+.hb{display:grid;grid-template-columns:118px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:.84rem}
+.hb .track{height:14px;background:var(--sunk);border-radius:2px;position:relative;overflow:hidden}
+.hb .fill{position:absolute;top:0;bottom:0;left:0;background:var(--muted);border-radius:2px}
+.hb.hi .fill{background:var(--accent)}
+.hb .v{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.hb .lab{line-height:1.2}
+
+.pubs{margin-top:44px}
+.pubs h3{margin-bottom:14px}
+.publist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.pub{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px 24px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--line)}
+.pub .area{font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pub .ttl{font-weight:600;line-height:1.35;display:block}
+.pub .au{display:block;font-size:.88rem;color:var(--muted);margin-top:4px}
+.pub .au b{color:var(--ink);font-weight:500}
+.pub .ven{display:block;font-size:.85rem;margin-top:2px}
+.pub .ven i{font-style:italic}
+.pub a.doi{font-family:var(--mono);font-size:.78rem;white-space:nowrap;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--ink)}
+.pub a.doi:hover{border-color:var(--accent);color:var(--accent)}
+.pub.this{background:color-mix(in srgb,var(--accent) 7%,transparent);padding-inline:12px;margin-inline:-12px;border-radius:4px}
+.pub .badge{display:inline-block;font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;background:var(--accent);color:#fff;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+@media (max-width:760px){.pub{grid-template-columns:minmax(0,1fr)}.pub a.doi{justify-self:start}}
+/* results */
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:grid;gap:14px;align-content:start;min-width:0}
+.card.wide{grid-column:1/-1}
+.card p.note{font-size:.84rem;color:var(--muted)}
+.timeline{display:grid;gap:8px}
+.tl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;font-size:.88rem}
+.tl .tr{position:relative;height:30px;background:var(--sunk);border-radius:3px}
+.tl .seg{position:absolute;top:0;bottom:0;border-radius:3px;display:flex;align-items:center;padding:0 8px;font-family:var(--mono);font-size:.76rem;white-space:nowrap;color:var(--bg);background:var(--muted)}
+.tl .seg.us{background:var(--accent);color:var(--accent-ink)}
+.tl .seg.range{background:repeating-linear-gradient(135deg,var(--accent) 0 6px,color-mix(in srgb,var(--accent) 55%,transparent) 6px 12px)}
+.tl .seg.na{background:repeating-linear-gradient(135deg,var(--line) 0 6px,transparent 6px 12px);color:var(--muted);border:1px dashed var(--muted)}
+.tl small{display:block;color:var(--muted);font-size:.75rem;line-height:1.3}
+.minutes{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}
+.minutes .ax{position:relative;height:16px;font-family:var(--mono);font-size:.68rem;color:var(--muted)}
+.minutes .ax span{position:absolute;transform:translateX(-50%)}
+@media (max-width:620px){.tl,.minutes{grid-template-columns:96px minmax(0,1fr)}}
+.e2e{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.e2e div{border:1px solid var(--line);border-radius:4px;padding:12px;background:var(--bg);min-width:0}
+.e2e .st{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.e2e b{display:block;font-family:var(--display);font-size:1rem;margin-top:2px}
+.e2e .badge{display:inline-block;margin-top:8px;font-family:var(--mono);font-size:.7rem;padding:2px 7px;border-radius:999px}
+.badge.auto{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.badge.hrc{background:var(--signal-soft);color:var(--ink);border:1px solid var(--signal)}
+@media (max-width:700px){.e2e{grid-template-columns:repeat(2,minmax(0,1fr))}.res{grid-template-columns:1fr}}
+.big2{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.big2 div b{display:block;font-family:var(--display);font-weight:800;font-size:2.8rem;line-height:1}
+.big2 div span{font-size:.82rem;color:var(--muted)}
+.arrow{font-family:var(--display);font-size:2rem;color:var(--muted);line-height:1;padding-bottom:18px}
+
+/* transfer */
+.xfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.x{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0}
+.x img{display:block;width:100%;height:auto;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.x .body{padding:20px;display:grid;gap:12px}
+.x .row{display:flex;gap:24px;flex-wrap:wrap}
+.x .row div b{display:block;font-family:var(--display);font-weight:700;font-size:1.8rem;line-height:1}
+.x .row div span{font-size:.78rem;color:var(--muted)}
+@media (max-width:860px){.xfer{grid-template-columns:1fr}}
+
+/* videos */
+.vids{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.vids.main{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.vids.main .vid b{font-size:1.15rem;margin-top:12px}
+.vids.main .vid .play{width:52px;height:52px}
+.vids-sub{margin:28px 0 12px;font-size:1rem}
+#videos{padding-block:56px}
+#videos .s-head{margin-bottom:24px}
+.vids.main .vid .poster{aspect-ratio:16/8}
+.vids:not(.main) .vid .poster{aspect-ratio:16/9}
+.vids:not(.main) .vid b{font-size:.88rem;margin-top:8px}
+.vids:not(.main) .vid .play{width:32px;height:32px;left:8px;bottom:8px}
+.vids:not(.main) .vid span{font-size:.76rem}
+.vid{display:block;text-decoration:none;color:var(--ink);min-width:0}
+.vid .poster{position:relative;aspect-ratio:16/10;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--sunk)}
+.vid .poster img{width:100%;height:100%;object-fit:cover;border:0;border-radius:0;transition:transform .3s}
+.vid:hover .poster img{transform:scale(1.04)}
+.vid .play{position:absolute;left:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.vid .play svg{width:14px;height:14px;fill:var(--accent-ink);margin-left:2px}
+.vid b{display:block;margin-top:10px;font-size:.95rem}
+.vid span{display:block;font-size:.8rem;color:var(--muted)}
+@media (max-width:900px){.vids,.vids.main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.vids.main{grid-template-columns:1fr}}
+
+/* limits */
+.limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.lim{border-top:2px solid var(--ink);padding-top:14px;display:grid;gap:8px;align-content:start}
+.lim .k{font-family:var(--display);font-weight:800;font-size:2.4rem;line-height:1}
+.lim p{font-size:.92rem;color:var(--muted)}
+@media (max-width:860px){.limits{grid-template-columns:1fr}}
+
+/* cite */
+.cite{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:40px;align-items:start}
+.cite>*{min-width:0}
+.code{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.code pre{margin:0;padding:20px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.6;color:var(--ink)}
+.code .copy{position:absolute;top:10px;right:10px;padding:6px 10px;font-size:.78rem}
+.ack{font-size:.9rem;color:var(--muted);display:grid;gap:12px}
+@media (max-width:860px){.cite{grid-template-columns:1fr}}
+footer{padding-block:36px 48px;font-size:.82rem;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* ===== Polish layer ===== */
+a.m-link{text-decoration:none;color:inherit;cursor:pointer}
+a.m-link .more{font-size:.85rem;font-weight:600;color:var(--accent);margin-top:4px}
+a.m-link:hover h3{color:var(--accent)}
+a.m-link:hover .more{text-decoration:underline}
+.funders{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.funders li{background:var(--bg);border-radius:8px;padding:10px 12px;min-width:0}
+.funders b{display:block;color:var(--accent);font-weight:700;font-size:.9rem}
+.funders span{display:block;font-size:.78rem;color:var(--muted);line-height:1.35;margin-top:2px}
+@media (max-width:420px){.funders{grid-template-columns:1fr}}
+:root{--shadow:0 1px 2px rgba(20,40,20,.04),0 6px 20px -8px rgba(20,40,20,.12);--shadow-lg:0 2px 4px rgba(20,40,20,.05),0 18px 40px -16px rgba(20,40,20,.22);--r:10px}
+body{background:var(--bg)}
+/* nav */
+.nav{background:rgba(255,255,255,.88);box-shadow:0 1px 0 var(--line)}
+.nav a.l{border-radius:999px;transition:color .15s,background .15s}
+.nav a.l.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+/* hero */
+.hero{position:relative;overflow:hidden;background:
+  radial-gradient(900px 500px at 85% -10%,color-mix(in srgb,var(--accent2) 16%,transparent),transparent 70%),
+  radial-gradient(700px 400px at -10% 110%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%),
+  linear-gradient(180deg,#fff,var(--bg));border-bottom:0;padding-block:64px 48px}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--grad)}
+.hero-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:center}
+.hero h1{font-size:clamp(2.1rem,4.1vw,3.5rem);line-height:1.02}
+.sub{color:var(--accent);font-weight:600}
+.chip{border-radius:999px}
+.chip.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{border-radius:999px;padding:11px 20px}
+.btn.primary{box-shadow:0 6px 18px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+.hero-fig{position:relative;isolation:isolate}
+.hero-fig::before{content:"";position:absolute;inset:18px -18px -18px 18px;border-radius:14px;background:var(--grad);opacity:.9;z-index:-1}
+.hero-fig img{border:0;border-radius:14px;box-shadow:var(--shadow-lg)}
+.stats{border:0;background:#fff;box-shadow:var(--shadow);border-radius:14px;overflow:hidden;margin-top:52px}
+.stat{padding:22px 24px}
+.stat b{color:var(--accent)}
+.stat b small{color:var(--accent);opacity:.7}
+.logos{border:0;background:transparent;padding:8px 0 0;margin-top:32px;justify-content:flex-start;gap:24px 64px}
+.logos .eyebrow{flex-basis:auto;margin-right:8px}
+@media (max-width:900px){.hero-grid{grid-template-columns:1fr;gap:40px}.hero-fig{max-width:520px;margin-right:12px}.hero-fig::before{inset:12px -10px -12px 12px}}
+@media (max-width:600px){.hero{padding-block:40px 36px}.hero h1{font-size:2rem}.btns .btn{padding:9px 16px}.logos{gap:16px 32px}.logos .eyebrow{flex-basis:100%}}
+/* section rhythm */
+section.s{border-bottom:0;padding-block:88px}
+#why,#pipeline,#methods,#videos,#cite{background:#fff}
+#why .facts,#why .tiles-note{position:relative}
+.s-head{margin-bottom:44px}
+h2{letter-spacing:-.02em}
+/* abstract */
+#abstract{padding-block:72px}
+.tldr{border-left:4px solid var(--accent2);font-size:1.45rem;color:var(--ink)}
+.kw .chip{background:#fff}
+/* surfaces */
+.card,.m,.x,.tool,.stages,.code,.e2e div{border-color:var(--line);border-radius:var(--r)}
+.card,.m,.x{box-shadow:var(--shadow);border-color:transparent}
+#why figure img,#cell figure img,.panel figure img{border-radius:var(--r)}
+.m,.x{transition:transform .2s,box-shadow .2s}
+.m:hover,.x:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+#methods .m,#pipeline .stages{box-shadow:var(--shadow);border:1px solid var(--line)}
+.tile{border-radius:8px;border-width:1px;box-shadow:var(--shadow)}
+.tile.tre{background:var(--accent);border-color:var(--accent)}
+.tool{box-shadow:none;background:var(--bg);border-color:transparent}
+.stages{border-radius:12px}
+.stage-btn[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 9%,#fff)}
+.stage-btn[aria-selected="true"] .t{color:var(--accent)}
+.e2e div{background:var(--bg);border-color:transparent}
+.big2 div b{font-size:3.2rem}
+/* publications */
+.publist{border-top:0;display:grid;gap:10px}
+.pub{background:var(--bg);border:0;border-radius:var(--r);padding:18px 20px;transition:background .15s}
+.pub:hover{background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+.pub.this{margin-inline:0;padding-inline:20px;background:color-mix(in srgb,var(--accent) 10%,#fff);box-shadow:inset 3px 0 0 var(--accent)}
+.pub a.doi{background:#fff}
+/* videos */
+.vid .poster{border:0;border-radius:var(--r);box-shadow:var(--shadow)}
+.vid .play{box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform .2s}
+.vid:hover .play{transform:scale(1.1)}
+.vid:hover b{color:var(--accent)}
+/* limits */
+.lim{border-top:0;background:#fff;border-radius:var(--r);padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.lim::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--grad)}
+.lim .k{color:var(--accent)}
+/* cite */
+.code{background:#1B241C;border:0}
+.code pre{color:#DDE8DC}
+.code .copy{background:#fff;border-color:#fff;color:#1B241C}
+/* footer */
+footer{background:#203321;color:#C9D6C8;padding-block:40px 48px}
+footer .wrap{align-items:center}
+footer b{color:#fff;font-weight:600}
+footer .fund{display:flex;align-items:center;gap:14px}
+footer .eu{display:inline-grid;place-items:center;width:46px;height:32px;background:#003399;border-radius:3px;flex:none}
+footer a{color:#fff}
+@media (prefers-reduced-motion:reduce){.m:hover,.x:hover{transform:none}}
+</style>
+
+<nav class="nav" aria-label="Sections">
+  <div class="wrap">
+    <a class="brand" href="#top">Robotic WEEE Disassembly</a>
+    <ul>
+      <li><a class="l" href="#abstract">Abstract</a></li>
+      <li class="opt"><a class="l" href="#why">Why hoverboards</a></li>
+      <li><a class="l" href="#cell">Cell</a></li>
+      <li><a class="l" href="#pipeline">Pipeline</a></li>
+      <li><a class="l" href="#results">Results</a></li>
+      <li class="opt"><a class="l" href="#transfer">Transfer</a></li>
+      <li><a class="l" href="#videos">Videos</a></li>
+      <li><a class="l" href="#cite">Cite</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="venue">
+          <span class="chip solid">Results in Engineering · 2026</span>
+          <span class="chip">Open access · CC BY-NC-ND</span>
+        </div>
+        <h1>An Intelligent and Highly Autonomous Robotic Cell for <em>Electronic Waste Dismantling</em> and Extraction of REE-Bearing Components</h1>
+        <p class="sub">A Hoverboard Case Study</p>
+        <div class="authors">
+          <span><a class="au-link" href="https://unaigranados.github.io/" target="_blank" rel="noopener">Unai Granados</a><sup>a,b,†</sup></span>
+          <span><a class="au-link" href="https://sites.google.com/view/faricardo/home" target="_blank" rel="noopener">Frank A. Ricardo</a><sup>a,b,†,*</sup></span>
+          <span><a class="au-link" href="https://orcid.org/0000-0003-2924-6808" target="_blank" rel="noopener">Axier Ugartemendia</a><sup>a</sup></span>
+          <span><a class="au-link" href="https://orcid.org/0009-0001-2760-3034" target="_blank" rel="noopener">Imanol Puy</a><sup>a</sup></span>
+          <span><a class="au-link" href="https://orcid.org/0000-0001-9387-9437" target="_blank" rel="noopener">Emilio Sanchez</a><sup>a,b</sup></span>
+          <span><a class="au-link" href="https://sites.google.com/site/dborro" target="_blank" rel="noopener">Diego Borro</a><sup>a,b,c</sup></span>
+        </div>
+        <div class="affil">
+          <span><sup>a</sup>CEIT – Basque Research and Technology Alliance (BRTA), San Sebastián, Spain</span>
+          <span><sup>b</sup>Universidad de Navarra, Tecnun, San Sebastián, Spain</span>
+          <span><sup>c</sup>Institute of Data Science and Artificial Intelligence (DATAI), University of Navarra, Pamplona, Spain</span>
+          <span><sup>†</sup>Equal contribution &nbsp;·&nbsp; <sup>*</sup>Corresponding author</span>
+        </div>
+        <div class="btns">
+          <a class="btn primary" href="https://doi.org/10.1016/j.rineng.2026.114310" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>Paper (DOI)</a>
+          <a class="btn" href="#videos">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Videos</a>
+          <a class="btn" href="#cite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h4v4H7zM13 7h4v4h-4z"/><path d="M7 11c0 3-1 5-3 6M13 11c0 3-1 5-3 6"/></svg>BibTeX</a>
+        </div>
+      </div>
+      <figure class="hero-fig">
+        <img src="fig/hero.jpg" alt="The white Stäubli industrial arm drilling into a hoverboard held by pneumatic clamps inside the robotic disassembly cell at CEIT." width="1100" height="1125">
+      </figure>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b class="num">698<small>g</small></b><span>NdFeB magnets inside one hoverboard's two wheel motors</span></div>
+      <div class="stat"><b class="num">&gt;90<small>%</small></b><span>success rate on most individual disassembly tasks</span></div>
+      <div class="stat"><b class="num">12–14<small>min</small></b><span>per battery-side half-unit, cover to rotor–stator separation</span></div>
+      <div class="stat"><b class="num">150–260<small>N</small></b><span>magnetic retention overcome by the robot, with no manual handling</span></div>
+    </div>
+    <div class="logos">
+      <span class="eyebrow">Developed at</span>
+      <img class="ceit" src="fig/logo-ceit.png" alt="CEIT, member of Basque Research and Technology Alliance" width="791" height="240">
+      <img class="tecnun" src="fig/logo-tecnun.png" alt="Tecnun, Universidad de Navarra" width="493" height="240">
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="s" id="abstract">
+  <div class="wrap abs">
+    <div>
+      <p class="eyebrow">Abstract</p>
+      <p class="tldr" style="margin-top:14px">One robotic cell that sees, drills, unscrews and pulls apart an end-of-life hoverboard down to the rare-earth magnets, calling a human only when something goes wrong.</p>
+      <div class="kw">
+        <span class="chip">WEEE recycling</span><span class="chip">Robotic disassembly</span><span class="chip">Contact-rich manipulation</span><span class="chip">Machine vision</span><span class="chip">Active perception</span><span class="chip">Urban mining</span><span class="chip">Circular economy</span>
+      </div>
+    </div>
+    <div class="prose">
+      <p>The exponential growth of electronic waste and the demand for Rare Earth Elements require transitioning from manual dismantling to automated urban mining. Current robotic systems often address perception and manipulation as isolated tasks, limiting their applicability in real-world recycling. This article proposes a highly autonomous, multimodal robotic cell integrating active perception, force-controlled manipulation, autonomous tool changing, task verification, and Human-Robot Collaboration for the extraction of REE-bearing components from hoverboards.</p>
+      <p>Building upon previously validated methods, the primary novelty lies in their system-level integration within a unified product-level disassembly cell. The framework combines deep learning, zero-shot segmentation, and Next-Best-View refinement to localize occluded components, while hybrid force-control algorithms provide tactile feedback for adaptive drilling, unscrewing, and handling.</p>
+      <p>Proof-of-concept benchmarking on hoverboards shows most individual task success rates above 90%. However, rotor-stator extraction in rubber-lined and toothed designs (67–71% success) required collaborative fallbacks. A complete end-to-end execution on one hoverboard half was successful, with two collaborative recoveries, both caused by failed screw removal by drilling, besides the planned cable cutting. The robotic cell dismantles a half-unit in ≈12–14 min, compared with ≈8 min for industrial manual dismantling of the same half-unit, an approximately 50–75% longer cycle time. In exchange, it performs the motor separation (150–260 N magnetic retention forces) without manual handling, reduces exposure to hazardous substances, and provides repeatable sub-millimeter localization. Proof-of-concept experiments on hard disk drives and electric scooters indicate that the strategies can be applied to other WEEE products, although broader validation is required.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="why">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Motivation</p><h2>Why take apart a hoverboard?</h2></div>
+      <p class="lede">E-waste reached a record 62 million tonnes in 2022, yet only about 1% of rare-earth demand is met by recycling. Hoverboards reach recycling plants in large numbers, and each one hides two in-wheel motors full of NdFeB magnets behind covers, cables and degraded fasteners.</p>
+    </div>
+    <div class="why">
+      <div>
+        <figure>
+          <img src="fig/components.jpg" alt="Exploded view of a hoverboard showing cover, PCB, battery, wheel, stator, rotor and magnets." width="1400" height="446" loading="lazy">
+          <figcaption><b>Recovery targets.</b> Cover → PCB and battery → wheel → stator and rotor. The rotor holds the REE-rich permanent magnets.</figcaption>
+        </figure>
+        <div class="facts">
+          <div class="fact"><b class="num">≈100 g</b><span>of Nd, Pr and Dy per hoverboard, about 13× the rare-earth content of a hard disk drive</span></div>
+          <div class="fact"><b class="num">≈28</b><span>HDDs would be needed to match the magnet mass of a single hoverboard (349 g per wheel)</span></div>
+          <div class="fact"><b class="num">85–95%</b><span>of global rare-earth processing capacity is currently controlled by China</span></div>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:14px">Hoverboard magnet composition · wt%</p>
+        <div class="tiles" role="list">
+          <div class="tile" role="listitem"><span class="z">59–60</span><span class="sym long">Nd+Pr</span><span class="wt">14.2</span><span class="bar"><i style="width:43.7%"></i></span></div>
+          <div class="tile" role="listitem"><span class="z">58</span><span class="sym">Ce</span><span class="wt">13.7</span><span class="bar"><i style="width:42.2%"></i></span></div>
+          <div class="tile" role="listitem"><span class="z">64</span><span class="sym">Gd</span><span class="wt">4.4</span><span class="bar"><i style="width:13.5%"></i></span></div>
+          <div class="tile" role="listitem"><span class="z">66–67</span><span class="sym long">Dy,Ho</span><span class="wt">0.2</span><span class="bar"><i style="width:1%"></i></span></div>
+          <div class="tile tre" role="listitem"><span class="z">Total RE</span><span class="sym">TRE</span><span class="wt">32.5</span><span class="bar"><i style="width:100%"></i></span></div>
+        </div>
+        <p class="tiles-note">Bars show each element's share of total rare earths. Balance is Fe (and B). Hoverboard magnets partly replace Nd and Pr with cheaper Ce and Gd, but their large mass keeps them valuable.</p>
+        <div class="prose" style="margin-top:28px">
+          <p>Manual dismantling is slow, skill-intensive and unhealthy: operators handle sharp edges, high-vibration drilling, toxic dust and volatile compounds. Product-specific robots exist, but they rely on CAD data and "perfect waste". Research systems usually validate one capability at a time.</p>
+          <p>This work integrates those capabilities, previously published one by one, into a single cell and runs them as a full product-level disassembly sequence.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="cell">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">System</p><h2>The disassembly cell</h2></div>
+      <p class="lede">Three layers: perception (wrist RGB-D camera), computation (a GPU workstation for deep learning and point clouds) and execution (a PLC linked to robot and force sensor over EtherCAT). The workstation talks to the PLC over OPC UA.</p>
+    </div>
+    <div class="cell">
+      <div>
+        <table class="spec">
+          <tr><th>Manipulator</th><td>Stäubli TX2-140 · CS9<small>6-DOF, 1510 mm reach, 40 kg payload</small></td></tr>
+          <tr><th>Force / torque</th><td>ATI FTE Delta 660<small>Haptic feedback for spiral search and hybrid force/velocity control</small></td></tr>
+          <tr><th>Vision</th><td>Intel RealSense D405 + ring light<small>1280 × 720 @ 30 fps, 0.07–0.50 m range</small></td></tr>
+          <tr><th>AI workstation</th><td>i7-12700K · 32 GB · RTX 3080 Ti<small>Runs YOLOv8-X, SAM and point-cloud processing away from control loops</small></td></tr>
+          <tr><th>Cell controller</th><td>Beckhoff C6675-0060 PLC<small>Cell logic, safety and the bridge between computation and motion</small></td></tr>
+          <tr><th>Safety</th><td>2× SICK nanoScan3 · Pilz light curtain<small>360° operator monitoring and hand-intrusion shutdown</small></td></tr>
+        </table>
+        <div class="zones">
+          <svg viewBox="0 0 150 150" role="img" aria-label="Safety zones around the robot: warning zone under 2 metres, stop zone under 1 metre">
+            <circle cx="75" cy="75" r="70" fill="var(--signal-soft)" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="75" cy="75" r="36" fill="color-mix(in srgb,var(--warn) 18%,transparent)" stroke="var(--warn)" stroke-width="1.5"/>
+            <rect x="67" y="67" width="16" height="16" rx="2" fill="var(--ink)"/>
+            <text x="75" y="18" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="9" fill="var(--muted)">2 m</text>
+            <text x="75" y="52" text-anchor="middle" font-family="Roboto Mono,monospace" font-size="9" fill="var(--muted)">1 m</text>
+          </svg>
+          <ul>
+            <li><i style="background:var(--signal)"></i><span><b>Warning zone</b> (&lt; 2 m): yellow alert, robot slows to 25% speed.</span></li>
+            <li><i style="background:var(--warn)"></i><span><b>Stop zone</b> (&lt; 1 m): immediate emergency stop with red alert.</span></li>
+            <li><i style="background:var(--ink)"></i><span><b>Light curtain</b>: 30 mm resolution perimeter for manual pre-processing steps.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow" style="margin-bottom:12px">Tool suite · swapped automatically by a tool changer</p>
+        <div class="tools">
+          <div class="tool"><b>RGB-D camera</b><span>Wrist-mounted, eye-in-hand calibrated</span></div>
+          <div class="tool"><b>2-finger gripper</b><span>Flat parts such as PCBs (OnRobot RG2)</span></div>
+          <div class="tool"><b>3-finger gripper</b><span>Irregular parts, centric alignment (Festo)</span></div>
+          <div class="tool"><b>Vacuum</b><span>Curved surfaces, dual-cup bellows</span></div>
+          <div class="tool"><b>Drill</b><span>Destructive bypass of rigid or damaged screws</span></div>
+          <div class="tool"><b>Screwdriver</b><span>Precise extraction of threaded fasteners</span></div>
+        </div>
+        <figure style="margin-top:28px">
+          <img src="fig/planning.jpg" alt="Grid of hoverboard renders where green parts are prerequisites and red parts are the component released at each step." width="1400" height="508" loading="lazy">
+          <figcaption><b>Hierarchical planning.</b> Green marks the parts that must come off first; red marks the component released at each step.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="pipeline">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Disassembly sequence</p><h2>Four stages, cover to magnets</h2></div>
+      <p class="lede">Each task was benchmarked independently on real end-of-life parts supplied by a recycling company. Dots show the success rate; whiskers show the 95% Wilson confidence interval.</p>
+    </div>
+    <div class="stages" role="tablist" aria-label="Disassembly stages" id="stageTabs"></div>
+    <div class="panel" id="stagePanel" role="tabpanel"></div>
+  </div>
+</section>
+
+<section class="s" id="results">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Results</p><h2>End-to-end results</h2></div>
+      <p class="lede">The full sequence ran on one hoverboard half without failures caused by chaining stages. The robot is slower than a skilled operator with a press, but it does the hazardous, high-force work itself.</p>
+    </div>
+    <div class="res">
+      <div class="card wide">
+        <h3>End-to-end run on one half-unit · <span class="num">≈14 min</span> measured</h3>
+        <div class="e2e">
+          <div><span class="st">STAGE 1</span><b>Remove cover</b><span class="badge hrc">1 HRC recovery</span></div>
+          <div><span class="st">STAGE 2</span><b>Internal elements</b><span class="badge hrc">cable cut + 1 recovery</span></div>
+          <div><span class="st">STAGE 3</span><b>Relocate wheel</b><span class="badge auto">autonomous</span></div>
+          <div><span class="st">STAGE 4</span><b>Open wheel</b><span class="badge auto">autonomous</span></div>
+        </div>
+        <p class="note">18 automatic tool changes. Both recoveries were screws the drill failed to release; the operator realigned the drill and the robot re-drilled. Sum of mean task times without failures: ≈12 min. This single run is reported for transparency, not as a reliability statistic.</p>
+      </div>
+
+      <div class="card">
+        <h3>Cycle time per half-unit</h3>
+        <div class="timeline">
+          <div class="tl"><span>Industrial manual<small>pneumatic tools + press</small></span><span class="tr"><span class="seg" style="left:0;width:53.3%">8 min</span></span></div>
+          <div class="tl"><span>Basic manual<small>hand tools, stops at wheel</small></span><span class="tr"><span class="seg na" style="left:0;width:60%">9 min · not comparable</span></span></div>
+          <div class="tl"><span>Robotic cell<small>to rotor–stator</small></span><span class="tr"><span class="seg us" style="left:0;width:80%">12</span><span class="seg range" style="left:80%;width:13.3%"></span></span></div>
+          <div class="minutes"><span></span><div class="ax"><span style="left:0">0</span><span style="left:33.3%">5</span><span style="left:66.7%">10</span><span style="left:100%;transform:translateX(-100%)">15 min</span></div></div>
+        </div>
+        <p class="note">The robot takes about 50–75% longer, but moves operators from high-strain manual labour to on-demand assistance. Hatched: 12–14 min range.</p>
+      </div>
+
+      <div class="card">
+        <h3>Main bottleneck: rotor–stator separation</h3>
+        <figure>
+          <img src="fig/wheels.jpg" alt="Three wheel hub interiors: circular, toothed and rubber-lined." width="1400" height="384" loading="lazy">
+        </figure>
+        <div class="hbars" aria-label="Rotor-stator separation success by wheel inner shape">
+          <div class="hb hi"><span class="lab">Circled · N=81</span><span class="track"><span class="fill" style="width:91.4%"></span></span><span class="v">91.4%</span></div>
+          <div class="hb"><span class="lab">Toothed · N=24</span><span class="track"><span class="fill" style="width:70.8%"></span></span><span class="v">70.8%</span></div>
+          <div class="hb"><span class="lab">Rubber · N=12</span><span class="track"><span class="fill" style="width:66.7%"></span></span><span class="v">66.7%</span></div>
+        </div>
+        <p class="note">Rubber linings deform under the gripper and slip; toothed hubs vary in inner diameter. Overall: 84.6% across 117 wheels.</p>
+      </div>
+
+      <div class="card wide">
+        <h3>Environmental assessment (preliminary LCA, REEPRODUCE)</h3>
+        <div class="big2">
+          <div><b class="num">50.0</b><span>kg CO₂ eq. per kg REE alloy, primary production</span></div>
+          <div class="arrow">→</div>
+          <div><b class="num" style="color:var(--accent)">36.3</b><span>kg CO₂ eq. via robotic recycling route (−27%)</span></div>
+          <div style="margin-left:auto"><b class="num">1.5–1.7</b><span>kg/h of magnets processed, about 3× the 0.5 kg/h break-even</span></div>
+        </div>
+        <p class="note">Freshwater ecotoxicity, mineral resource use and particulate matter impacts drop by more than half, mainly by avoiding primary mining. HDDs, with only 24.7 g of magnets each, stay below the break-even flow.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="methods">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Methods</p><h2>See, touch, verify</h2></div>
+      <p class="lede">Vision gets the robot close. Force control absorbs what vision gets wrong. A verifier and a human fallback catch what neither can fix.</p>
+    </div>
+    <div class="methods">
+      <a class="m m-link" href="https://doi.org/10.1016/j.rcim.2026.103270" target="_blank" rel="noopener" aria-label="Active perception: read the paper in Robotics and Computer-Integrated Manufacturing">
+        <img src="fig/perception.jpg" alt="Two hoverboard covers: YOLO detection box, SAM segmentation mask, and the localized exterior screws marked with red circles." width="1600" height="790" loading="lazy">
+        <div class="body">
+          <span class="tag">Active perception</span>
+          <h3>YOLOv8-X + SAM + SmartScan + NBV</h3>
+          <p>Detections from several frames are filtered, segmented zero-shot with SAM, deprojected to 3D and clustered. SmartScan plans scan poses per part, and Next-Best-View re-centres the camera over each recessed screw.</p>
+          <div class="hbars" aria-label="Screw localization success rate by scanning method">
+            <div class="hb"><span class="lab">Static</span><span class="track"><span class="fill" style="width:61.2%"></span></span><span class="v">90.3%</span></div>
+            <div class="hb"><span class="lab">Static + NBV</span><span class="track"><span class="fill" style="width:74.4%"></span></span><span class="v">93.6%</span></div>
+            <div class="hb"><span class="lab">SmartScan</span><span class="track"><span class="fill" style="width:70.8%"></span></span><span class="v">92.7%</span></div>
+            <div class="hb hi"><span class="lab">SmartScan + NBV</span><span class="track"><span class="fill" style="width:93.6%"></span></span><span class="v">98.4%</span></div>
+          </div>
+          <p style="font-size:.78rem">124 detections, 62 screws on seven covers. Axis 75–100%. NBV cut mean XY error from 2.6 mm to 0.8 mm on Allen screws.</p>
+          <span class="more">Read the paper ↗</span>
+        </div>
+      </a>
+      <a class="m m-link" href="https://doi.org/10.1016/j.jmsy.2026.06.012" target="_blank" rel="noopener" aria-label="Force-controlled unscrewing: read the paper in Journal of Manufacturing Systems">
+        <img src="fig/allen-screwdriver.jpg" alt="The Stäubli arm's screwdriver engaging a screw on a hoverboard wheel assembly." width="300" height="465" loading="lazy" style="object-position:50% 70%">
+        <div class="body">
+          <span class="tag">Force-controlled manipulation</span>
+          <h3>Force-controlled unscrewing</h3>
+          <p>The force/torque sensor guides the screwdriver onto each screw head. Hybrid force/velocity control keeps a stable contact, and a spiral search absorbs the remaining position error from vision.</p>
+          <span class="more">Read the paper ↗</span>
+        </div>
+      </a>
+      <a class="m m-link" href="https://doi.org/10.1016/j.rineng.2026.114310" target="_blank" rel="noopener" aria-label="XAI state verifier and HRC fallback: read the paper in Results in Engineering">
+        <img src="fig/xai-hrc.jpg" alt="Left: LIME, Integrated Gradients and Grad-CAM maps on a hoverboard interior. Right: an operator guiding the robot's drill by hand." width="1600" height="800" loading="lazy">
+        <div class="body">
+          <span class="tag">Verification and collaboration</span>
+          <h3>XAI state verifier + HRC fallback</h3>
+          <p>An EfficientNet-B0 classifier audits each disassembly state; LIME, Integrated Gradients and Grad-CAM confirm it looks at the right evidence. It flagged all 74 anomaly images with no false alarms.</p>
+          <ul>
+            <li>On failure, the robot parks and waits for the operator</li>
+            <li>In admittance mode, the operator steers the drill by hand</li>
+            <li>One button press and the robot resumes drilling autonomously</li>
+          </ul>
+          <span class="more">Read the paper ↗</span>
+        </div>
+      </a>
+    </div>
+    <div class="pubs">
+      <h3>Related publications</h3>
+      <p class="lede" style="font-size:1rem;margin-bottom:18px">Each building block of the cell was first validated in its own study. This article integrates them into one product-level workflow.</p>
+      <ol class="publist">
+        <li class="pub">
+          <span class="area">Force-controlled unscrewing</span>
+          <div><span class="ttl">Robotic system for automated disassembly of electronic waste: Unscrewing</span><span class="au">I. Díaz, D. Borro, O. Iparraguirre, M. Eizaguirre, F. A. Ricardo, N. Muñoz, J. J. Gil</span><span class="ven"><i>Robotics and Computer-Integrated Manufacturing</i>, vol. 95, 103032, 2025</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.rcim.2025.103032" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+        <li class="pub">
+          <span class="area">Stable contact</span>
+          <div><span class="ttl">Comparative analysis of force control strategies to reduce impact and rebound in industrial robotic arms for stable contact in manufacturing disassembly</span><span class="au"><b>U. Granados</b>, A. Ugartemendia, J. J. Gil, E. Sánchez</span><span class="ven"><i>Robotics and Autonomous Systems</i>, vol. 201, 105468, 2026</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.robot.2026.105468" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+        <li class="pub">
+          <span class="area">Unscrewing</span>
+          <div><span class="ttl">Optimizing contact-guided search for robotic screw unfastening under position uncertainty in electronic waste dismantling</span><span class="au"><b>U. Granados</b>, F. A. Ricardo, A. Ugartemendia, E. Sánchez</span><span class="ven"><i>Journal of Manufacturing Systems</i>, vol. 88, pp. 392–404, 2026</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.jmsy.2026.06.012" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+        <li class="pub">
+          <span class="area">Active vision</span>
+          <div><span class="ttl">Robotic system for automated disassembly of electronic waste: Vision-based peg-in-hole for recessed screws</span><span class="au">F. A. Ricardo, <b>U. Granados</b>, Ch. Igah, O. Iparraguirre, D. Borro</span><span class="ven"><i>Robotics and Computer-Integrated Manufacturing</i>, vol. 100, 103270, 2026</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.rcim.2026.103270" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+        <li class="pub">
+          <span class="area">Explainable AI</span>
+          <div><span class="ttl">An evaluation pipeline for assessing the effectiveness of eXplainable AI methods on CNN-based image classification models</span><span class="au">C. O. Igah, F. A. Ricardo, C. Dimonyeka, D. Moru, O. Iparraguirre, D. Borro</span><span class="ven"><i>Neurocomputing</i>, vol. 708, 135237, 2027</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.neucom.2026.135237" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+        <li class="pub this">
+          <span class="area">System integration</span>
+          <div><span class="ttl">An intelligent and highly autonomous robotic cell for electronic waste dismantling and extraction of REE-bearing components: A hoverboard case study<span class="badge">This article</span></span><span class="au"><b>U. Granados</b>, F. A. Ricardo, A. Ugartemendia, I. Puy, E. Sánchez, D. Borro</span><span class="ven"><i>Results in Engineering</i>, 114310, 2026</span></div>
+          <a class="doi" href="https://doi.org/10.1016/j.rineng.2026.114310" target="_blank" rel="noopener">DOI ↗</a>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="transfer">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Generalization</p><h2>Beyond hoverboards</h2></div>
+      <p class="lede">Same perception, planning and control stack; only the tools change. Proof-of-concept runs on five units of each product, a first step rather than proof of transfer to mixed WEEE streams.</p>
+    </div>
+    <div class="xfer">
+      <article class="x">
+        <img src="fig/hdd.jpg" alt="Five-step sequence of a robot opening a hard disk drive and extracting its magnet." width="1400" height="366" loading="lazy">
+        <div class="body">
+          <h3>Hard disk drives</h3>
+          <div class="row">
+            <div><b class="num">≈4 min</b><span>per drive</span></div>
+            <div><b class="num">90–100%</b><span>task success</span></div>
+            <div><b class="num">N = 5</b><span>drives</span></div>
+          </div>
+          <p class="note" style="font-size:.88rem;color:var(--muted)">Per-screw NBV, a smaller drill, and a magnetic end-effector built from recycled neodymium magnets in reverse polarity.</p>
+        </div>
+      </article>
+      <article class="x">
+        <img src="fig/scooter.jpg" alt="Robot drilling and opening the deck of an electric scooter to remove the battery." width="1400" height="569" loading="lazy">
+        <div class="body">
+          <h3>Electric scooters</h3>
+          <div class="row">
+            <div><b class="num">≈7 min</b><span>per unit</span></div>
+            <div><b class="num">90–100%</b><span>task success</span></div>
+            <div><b class="num">N = 5</b><span>scooters</span></div>
+          </div>
+          <p class="note" style="font-size:.88rem;color:var(--muted)">SmartScan + NBV on 17 degraded exterior screws, contact-referenced drilling, and vacuum extraction of the Li-ion battery.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="videos">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Supplementary material</p><h2>Watch it work</h2></div>
+      <p class="lede">Videos open on YouTube.</p>
+    </div>
+    <div class="vids main">
+      <a class="vid" href="https://www.youtube.com/watch?v=fHXQbKWBVE0" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/hero.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Complete hoverboard disassembly</b><span>Full sequence, from cover to rotor–stator separation</span>
+      </a>
+      <a class="vid" href="https://www.youtube.com/watch?v=j4Z7ifn6Ucg" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/hdd.jpg" alt="" loading="lazy" style="object-position:30% 50%"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>HDD disassembly</b><span>Magnet recovery from a hard drive</span>
+      </a>
+      <a class="vid" href="https://www.youtube.com/watch?v=TKFfVsCsdZk" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/scooter.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Electric scooter disassembly</b><span>Battery pack extraction</span>
+      </a>
+    </div>
+    <h3 class="vids-sub">Additional videos</h3>
+    <div class="vids">
+      <a class="vid" href="https://www.youtube.com/watch?v=N3x_4yyNOKg" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/screws.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Unscrewing four types of screws</b><span>Force-controlled screwdriver on a hoverboard</span>
+      </a>
+      <a class="vid" href="https://www.youtube.com/watch?v=ek4KX0eFVnA" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/allen-screwdriver.jpg" alt="" loading="lazy" style="object-position:50% 62%"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Allen unscrewing</b><span>Vision-guided spiral search and unscrewing of Allen screws</span>
+      </a>
+      <a class="vid" href="https://www.youtube.com/watch?v=k-50aK8ZCqQ" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/hrc.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Collaborative drilling recovery</b><span>Operator realigns the drill in admittance mode</span>
+      </a>
+      <a class="vid" href="https://www.youtube.com/watch?v=_T9zgjIwcMU&amp;t=2s" target="_blank" rel="noopener">
+        <div class="poster"><img src="fig/manual.jpg" alt="" loading="lazy"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></svg></span></div>
+        <b>Manual baseline</b><span>Hand-tool time study at CEIT</span>
+      </a>
+        </div>
+  </div>
+</section>
+
+<section class="s" id="limits">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Maturity</p><h2>Where it stands</h2></div>
+      <p class="lede">Highly autonomous, not fully autonomous. The operator still cuts the battery cables and loads parts, and steps in when a task fails.</p>
+    </div>
+    <div class="limits">
+      <div class="lim"><span class="k">LoA 6</span><h3>Level of automation</h3><p>Physical and cognitive level 6 of 7 (flexible workstation). Failures beyond its strategies drop to level 5, supervised recovery.</p></div>
+      <div class="lim"><span class="k">TRL 5</span><h3>Hoverboard workflow</h3><p>Validated in a relevant environment with industrial components and real end-of-life parts. HDDs and scooters sit at TRL 4.</p></div>
+      <div class="lim"><span class="k">Next</span><h3>To reach TRL 6–7</h3><p>End-to-end runs on many complete units, automated loading, multi-shift operation in a recycling plant, and safety certification.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="cite" style="border-bottom:0">
+  <div class="wrap">
+    <div class="s-head">
+      <div><p class="eyebrow">Citation</p><h2>Cite this work</h2></div>
+      <p class="lede">Granados U., Ricardo F.A., et al. <i>Results in Engineering</i> (2026), 114310. doi:10.1016/j.rineng.2026.114310</p>
+    </div>
+    <div class="cite">
+      <div class="code">
+        <button class="btn copy" id="copyBib" type="button">Copy</button>
+<pre id="bib">@article{granados2026robotic,
+  title   = {An Intelligent and Highly Autonomous Robotic Cell for
+             Electronic Waste Dismantling and Extraction of
+             REE-Bearing Components: A Hoverboard Case Study},
+  author  = {Granados, Unai and Ricardo, Frank A. and
+             Ugartemendia, Axier and Puy, Imanol and
+             Sanchez, Emilio and Borro, Diego},
+  journal = {Results in Engineering},
+  pages   = {114310},
+  year    = {2026},
+  doi     = {10.1016/j.rineng.2026.114310}
+}</pre>
+      </div>
+      <div class="ack">
+        <p class="eyebrow">Acknowledgements</p>
+        <p>This work was supported by:</p>
+        <ul class="funders">
+          <li><b>REEPRODUCE</b><span>European Union · Grant Agreement Nº 101057733</span></li>
+          <li><b>FABRICARE</b><span>European Union and CDTI · CER-20231003</span></li>
+          <li><b>EKOMUGI</b><span>Basque Government · ZE-2023/00015</span></li>
+          <li><b>KIDEBOT</b><span>Basque Government · KK-2026/00084</span></li>
+        </ul>
+        <p>The authors would like to express their sincere gratitude to <b style="color:var(--ink)">Indumetal Recycling</b> for the transfer of all experimental materials and for the invaluable support and expertise provided throughout the project.</p>
+        <p>Figures are reproduced from the article, published open access under CC BY-NC-ND 4.0.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fund"><span class="eu" aria-hidden="true"><svg viewBox="0 0 46 32" width="46" height="32"><circle cx="32.00" cy="16.00" r="1.3" fill="#FFCC00"/><circle cx="30.79" cy="20.50" r="1.3" fill="#FFCC00"/><circle cx="27.50" cy="23.79" r="1.3" fill="#FFCC00"/><circle cx="23.00" cy="25.00" r="1.3" fill="#FFCC00"/><circle cx="18.50" cy="23.79" r="1.3" fill="#FFCC00"/><circle cx="15.21" cy="20.50" r="1.3" fill="#FFCC00"/><circle cx="14.00" cy="16.00" r="1.3" fill="#FFCC00"/><circle cx="15.21" cy="11.50" r="1.3" fill="#FFCC00"/><circle cx="18.50" cy="8.21" r="1.3" fill="#FFCC00"/><circle cx="23.00" cy="7.00" r="1.3" fill="#FFCC00"/><circle cx="27.50" cy="8.21" r="1.3" fill="#FFCC00"/><circle cx="30.79" cy="11.50" r="1.3" fill="#FFCC00"/></svg></span><span>Funded by the European Union through <b>REEPRODUCE</b> · Grant Agreement Nº 101057733</span></div>
+    <span>CEIT-BRTA · Tecnun, Universidad de Navarra · <i>Results in Engineering</i> 2026</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // Table 17 of the paper. [task, qty per unit, trials, successes, rate %, CI low, CI high, total time s]
+  const S = [
+    {k:"Stage 1", t:"Remove cover", img:"fig/stage1.jpg", w:2000,h:787, alt:"Stage 1 sequence: cover detection and segmentation, screw centring with Next-Best-View, a screw before and after drilling, and vacuum extraction of the cover.",
+     cap:"Cover detection and SAM segmentation, Next-Best-View screw centring, a screw before and after drilling, and cover extraction with the vacuum tool.",
+     d:"The robot sweeps the camera over the casing, localizes 8–10 deeply recessed exterior screws and the cover's centre, mills each screw head, then lifts the cover off with the vacuum tool.",
+     tags:["Drill","Vacuum","SmartScan + NBV"],
+     rows:[["Scan exterior · cover",1,28,28,100,87.9,100,10],["Scan exterior · screws",9,124,122,98.4,94.3,99.6,26],["Drill exterior screws",9,62,56,90.3,80.5,95.5,135],["Remove cover",1,28,28,100,87.9,100,8]]},
+    {k:"Stage 2", t:"Internal elements", img:"fig/stage2.jpg", w:2000,h:787, alt:"Stage 2 sequence: PCB and battery detection with segmentation masks, drilling of interior screws, and gripper extraction of the PCB, battery cover and battery.",
+     cap:"PCB and battery detection with SAM masks, interior screw drilling, and extraction of the PCB, the battery cover and the battery.",
+     d:"After an operator cuts the battery cables (10 s), one scan maps the PCB, the battery and 8 internal screws. The robot drills the screws, then picks the PCB with the parallel gripper and the battery with suction.",
+     tags:["Drill","2-finger","Vacuum","HRC cable cut"],
+     rows:[["Scan interior · PCB & battery",2,20,20,100,83.9,100,10],["Scan interior · screws",8,160,157,98.1,94.6,99.4,13],["Drill interior screws",8,64,59,92.2,83.0,96.6,120],["Take PCB",1,20,20,100,83.9,100,9],["Take battery cover",1,20,20,100,83.9,100,10],["Take battery",1,20,20,100,83.9,100,6]]},
+    {k:"Stage 3", t:"Relocate wheel", img:"fig/stage3.jpg", w:2000,h:787, alt:"Stage 3 sequence: Allen screw detection, robotic unscrewing, plate removal with the gripper, and wheel relocation with the vacuum tool.",
+     cap:"Allen screw detection, unscrewing, plate removal with the 2-finger gripper, and wheel relocation with the vacuum tool.",
+     d:"Four Allen screws hold the wheel's securing plate. NBV aligns the screwdriver, a spiral search engages the hex socket, and the freed wheel is carried to the second workstation by vacuum.",
+     tags:["Screwdriver","2-finger","Vacuum","Spiral search"],
+     rows:[["Scan Allen screws",4,160,160,100,97.7,100,4],["Unscrew Allen screws",4,160,158,98.8,95.6,99.7,53],["Take plate",1,20,20,100,83.9,100,8],["Take wheel",1,20,19,95,76.4,99.1,34]]},
+    {k:"Stage 4", t:"Open wheel", img:"fig/stage4.jpg", w:2000,h:787, alt:"Stage 4 sequence: wheel screw detection, drilling of the wheel screws, and separation of the stator and rotor.",
+     cap:"Wheel screw detection with Next-Best-View, screw drilling, and stator and rotor separation with the 3-finger gripper.",
+     d:"Six casing screws are drilled. The hub is localized, the 3-finger gripper pulls the stator out against 150–260 N of magnetic retention, and the rotor carrying the NdFeB magnets is exposed and removed.",
+     tags:["Drill","3-finger","Force control"],
+     rows:[["Scan wheel screws",6,108,108,100,96.6,100,14],["Drill wheel screws",6,108,105,97.2,92.2,99.1,90],["Scan hub",1,117,116,99.1,95.3,99.8,3],["Remove stator",1,116,108,93.1,87.0,96.5,12],["Remove rotor",1,108,99,91.7,84.9,95.6,7]]},
+    {k:"Overhead", t:"Tool changes & HRC", d:"Tool changes are fully autonomous and add 166 s per half-unit. The only planned human step is cutting the battery cables; anything else the operator does is an on-demand recovery.",
+     tags:["Automatic tool changer","HRC"],
+     tools:[["Take/leave drill",6,48],["Take/leave vacuum",4,36],["Take/leave 2-finger gripper",4,40],["Take/leave screwdriver",2,20],["Take/leave 3-finger gripper",2,22],["Cut wires (operator)",1,10]]}
+  ];
+  const LO=75, HI=100, pct=v=>((Math.max(v,LO)-LO)/(HI-LO)*100);
+  const tabs=document.getElementById('stageTabs'), panel=document.getElementById('stagePanel');
+  S.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='stage-btn'; b.type='button'; b.setAttribute('role','tab'); b.id='tab-'+i;
+    b.innerHTML='<span class="n">'+s.k.toUpperCase()+'</span><span class="t">'+s.t+'</span>';
+    b.addEventListener('click',()=>show(i));
+    b.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ const n=(i+(e.key==='ArrowRight'?1:-1)+S.length)%S.length; show(n); document.getElementById('tab-'+n).focus(); }});
+    tabs.appendChild(b);
+  });
+  function grid(){ return '<span class="grid">'+[75,80,85,90,95,100].map(v=>'<i style="left:'+pct(v)+'%"></i>').join('')+'</span>'; }
+  function show(i){
+    const s=S[i];
+    tabs.querySelectorAll('.stage-btn').forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1;});
+    panel.setAttribute('aria-labelledby','tab-'+i);
+    let table='';
+    if(s.rows){
+      const tot=s.rows.reduce((a,r)=>a+r[7],0);
+      table='<table class="chart"><thead><tr><th>Task</th><th class="viz">Success · 95% CI</th><th style="text-align:right">Rate</th><th style="text-align:right">Time</th></tr></thead><tbody>'+
+        s.rows.map(r=>'<tr><td class="task">'+r[0]+'<small>'+r[3]+'/'+r[2]+' trials · ×'+r[1]+' per unit</small></td>'+
+          '<td class="viz"><div class="ci">'+grid()+'<span class="w" style="left:'+pct(r[5])+'%;width:'+(pct(r[6])-pct(r[5]))+'%"></span><span class="d" style="left:'+pct(r[4])+'%"></span></div></td>'+
+          '<td class="r">'+(r[4]%1?r[4].toFixed(1):r[4])+'%</td><td class="r">'+r[7]+' s</td></tr>').join('')+
+        '<tr><td></td><td class="viz"><div class="axis">'+[75,80,85,90,95,100].map(v=>'<span style="left:'+pct(v)+'%">'+v+'</span>').join('')+'</div></td><td></td><td></td></tr>'+
+        '</tbody></table><div class="sumline"><span>Stage time (sum of task means)</span><b>'+tot+' s</b></div>';
+    } else {
+      const tot=s.tools.reduce((a,r)=>a+r[2],0);
+      table='<table class="chart"><thead><tr><th>Operation</th><th style="text-align:right">Count</th><th style="text-align:right">Time</th></tr></thead><tbody>'+
+        s.tools.map(r=>'<tr class="toolrow"><td>'+r[0]+'</td><td class="r">×'+r[1]+'</td><td class="r">'+r[2]+' s</td></tr>').join('')+
+        '</tbody></table><div class="sumline"><span>Whole half-unit, sum of mean task times</span><b>748 s ≈ 12 min</b></div>';
+    }
+    panel.innerHTML=(s.img?'<figure class="stage-fig"><img src="'+s.img+'" alt="'+s.alt+'" width="'+s.w+'" height="'+s.h+'"><figcaption>'+s.cap+'</figcaption></figure>':'')+'<div class="desc"><p>'+s.d+'</p><div class="meta">'+s.tags.map(t=>'<span class="chip">'+t+'</span>').join('')+'</div></div><div>'+table+'</div>';
+    
+  }
+  let start=0; try{ const v=parseInt(localStorage.getItem('stage'),10); if(v>=0&&v<S.length) start=v; }catch(e){}
+  show(start);
+
+  const btn=document.getElementById('copyBib');
+  btn.addEventListener('click',()=>{
+    const txt=document.getElementById('bib').textContent;
+    const done=()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1600);};
+    const fallback=()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('bib'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);btn.textContent='Selected · press Ctrl+C';setTimeout(()=>btn.textContent='Copy',2200);};
+    try{ navigator.clipboard.writeText(txt).then(done,fallback); }catch(e){ fallback(); }
+  });
+
+  // highlight current section in nav
+  try{
+    const links=[...document.querySelectorAll('.nav a.l')];
+    const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.remove('on'));const a=map.get(e.target.id);if(a)a.classList.add('on');}})},{rootMargin:'-45% 0px -50% 0px'});
+    document.querySelectorAll('section[id]').forEach(sec=>io.observe(sec));
+  }catch(e){}
+
+  // Always open at the top: in-page links scroll without writing #section into the address,
+  // so a copied or shared link never jumps further down the page.
+  try{ if('scrollRestoration' in history) history.scrollRestoration='manual'; }catch(e){}
+  try{ if(location.hash) history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+  window.scrollTo(0,0);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href^="#"]'); if(!a) return;
+    const id=a.getAttribute('href').slice(1);
+    e.preventDefault();
+    if(id==='top'||!id){ window.scrollTo({top:0,behavior:'smooth'}); return; }
+    const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+})();
+</script>
+
+</body></html>
